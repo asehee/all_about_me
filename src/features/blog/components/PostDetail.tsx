@@ -2,7 +2,7 @@ import { ArrowLeft, Calendar, Tag, MessageCircle, Send, Trash2, Pencil } from 'l
 import type { Post, Comment } from '@/types/blog'
 import { useState } from 'react'
 import { blogApi, writeTokenManager } from '@/services/blogApi'
-import Modal from '@/components/design/Modal'
+import Modal from '@/components/ui/Modal'
 
 interface PostDetailProps {
   post: Post

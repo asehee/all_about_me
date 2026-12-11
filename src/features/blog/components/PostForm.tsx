@@ -11,7 +11,7 @@ import { TextStyle } from '@tiptap/extension-text-style'
 import { Extension } from '@tiptap/core'
 import { blogApi } from '@/services/blogApi'
 import type { Post } from '@/types/blog'
-import Modal from '@/components/design/Modal'
+import Modal from '@/components/ui/Modal'
 
 interface PostFormProps {
   mode?: 'create' | 'edit'

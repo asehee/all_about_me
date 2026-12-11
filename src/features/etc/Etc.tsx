@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import BackButton from '@/components/design/BackButton'
-import PageShell from '@/components/design/PageShell'
+import BackButton from '@/components/ui/BackButton'
+import PageShell from '@/components/ui/PageShell'
 import SEO from '@/components/SEO'
 
 export default function Etc() {
