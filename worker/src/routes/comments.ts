@@ -37,7 +37,7 @@ export const registerCommentsRoutes = (
       throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid create comment payload', parsed.error.flatten())
     }
 
-    const comment = await createComment(ctx.env.DB, parsed.data, user)
+    const comment = await createComment(ctx.env.DB, parsed.data)
     const body = commentResponseSchema.parse({ comment })
     return json(ctx, body, 201)
   })

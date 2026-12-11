@@ -465,7 +465,6 @@ export const listTags = async (db: D1Database, type?: PostRow['type']): Promise<
 export const createComment = async (
   db: D1Database,
   payload: CreateCommentInput,
-  user: AuthUser,
 ): Promise<Comment> => {
   const postId = Number(payload.postId)
 
