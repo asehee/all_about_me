@@ -1,8 +1,11 @@
 import { BookOpen, Plus } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Post } from '@/types/blog'
-import { blogApi, writeTokenManager } from '@/services/blogApi'
+import { blogApi } from '@/services/blogApi'
+import { useBlogData } from './hooks/useBlogData'
+import { useBlogFilters } from './hooks/useBlogFilters'
+import { useWriteToken } from './hooks/useWriteToken'
 import BackButton from '@/components/design/BackButton'
 import PostList from './components/PostList'
 import TagList from './components/TagList'
@@ -17,51 +20,27 @@ export default function Blog() {
   const location = useLocation()
   const { slug } = useParams<{ slug?: string }>()
   const isArticles = location.pathname.startsWith('/articles')
-  const [posts, setPosts] = useState<Post[]>([])
-  const [tags, setTags] = useState<string[]>([])
-  const [selectedTag, setSelectedTag] = useState<string | null>(null)
+  const { posts, tags, loading, error, loadData } = useBlogData(isArticles ? 'article' : 'blog')
+  const { selectedTag, setSelectedTag, searchQuery, setSearchQuery, filteredPosts } =
+    useBlogFilters(posts)
+  const {
+    hasWriteToken,
+    showAuthModal,
+    setShowAuthModal,
+    showTokenInputModal,
+    setShowTokenInputModal,
+    tokenInput,
+    setTokenInput,
+    openTokenInputModal,
+    handleSaveWriteToken: saveWriteToken,
+    handleClearWriteToken: clearWriteToken,
+  } = useWriteToken()
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
   const [editingPost, setEditingPost] = useState<Post | null>(null)
   const [isCreating, setIsCreating] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [hasWriteToken, setHasWriteToken] = useState(false)
-  const [showAuthModal, setShowAuthModal] = useState(false)
-  const [showTokenInputModal, setShowTokenInputModal] = useState(false)
-  const [tokenInput, setTokenInput] = useState('')
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null)
-  const listRequestId = useRef(0)
   const [detailError, setDetailError] = useState<{ id: string; message: string } | null>(null)
-
-  const loadData = useCallback(async () => {
-    const requestId = ++listRequestId.current
-    setLoading(true)
-    setError(null)
-    try {
-      const postType = isArticles ? 'article' : 'blog'
-      const [fetchedPosts, fetchedTags] = await Promise.all([
-        blogApi.getPosts({ type: postType }),
-        blogApi.getTags({ type: postType }),
-      ])
-      if (requestId !== listRequestId.current) return
-      setPosts(fetchedPosts)
-      setTags(fetchedTags)
-    } catch (e) {
-      if (requestId !== listRequestId.current) return
-      const message = e instanceof Error ? e.message : 'Failed to load journal data'
-      setError(message)
-    } finally {
-      if (requestId === listRequestId.current) setLoading(false)
-    }
-  }, [isArticles])
-
-  useEffect(() => {
-    setHasWriteToken(writeTokenManager.exists())
-    void loadData()
-    return () => { listRequestId.current += 1 }
-  }, [loadData])
 
   // Handle URL slug parameter
   useEffect(() => {
@@ -101,16 +80,6 @@ export default function Blog() {
   const routePostId = posts.find((post) => post.slug === slug)?.id
   const routeDetailError = detailError?.id === routePostId ? detailError?.message : null
 
-  const filteredPosts = posts.filter((post) => {
-    const matchesTag = selectedTag ? post.tags.includes(selectedTag) : true
-    const q = searchQuery.trim().toLowerCase()
-    const matchesQuery = q
-      ? post.title.toLowerCase().includes(q) ||
-        post.content.toLowerCase().includes(q) ||
-        post.author.toLowerCase().includes(q)
-      : true
-    return matchesTag && matchesQuery
-  })
   const handlePostClick = (post: Post) => {
     const basePath = isArticles ? '/articles' : '/blog'
     navigate(`${basePath}/${post.slug}`)
@@ -159,23 +128,12 @@ export default function Blog() {
     setSelectedPost(refreshed)
   }
 
-  const openTokenInputModal = () => {
-    setTokenInput('')
-    setShowTokenInputModal(true)
-  }
-
   const handleSaveWriteToken = () => {
-    if (!tokenInput.trim()) return
-    writeTokenManager.set(tokenInput)
-    setHasWriteToken(true)
-    setShowTokenInputModal(false)
-    setShowAuthModal(false)
-    setNoticeMessage('Write token set for this browser session.')
+    if (saveWriteToken()) setNoticeMessage('Write token set for this browser session.')
   }
 
   const handleClearWriteToken = () => {
-    writeTokenManager.clear()
-    setHasWriteToken(false)
+    clearWriteToken()
     setNoticeMessage('Write token cleared.')
   }
 
